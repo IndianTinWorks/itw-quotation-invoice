@@ -1,6 +1,30 @@
 {
-  "name":"itw-documents-app","version":"1.0.0","private":true,
-  "scripts":{"dev":"next dev","build":"next build","start":"next start","lint":"next lint"},
-  "dependencies":{"@types/node":"^22.10.2","@types/react":"^19.0.2","@types/react-dom":"^19.0.2","mongoose":"^8.9.5","next":"^15.1.4","react":"^19.0.0","react-dom":"^19.0.0","typescript":"^5.7.2","lucide-react":"^0.468.0"},
-  "devDependencies":{}
+  "name": "itw-documents-app",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "create-admin": "tsx scripts/create-admin.ts"
+  },
+  "dependencies": {
+    "@next/env": "^16.5.1",
+    "@types/node": "^22.10.2",
+    "@types/react": "^19.0.2",
+    "@types/react-dom": "^19.0.2",
+    "bcryptjs": "^3.0.3",
+    "lucide-react": "^0.468.0",
+    "mongoose": "^8.9.5",
+    "next": "^15.1.4",
+    "next-auth": "^5.0.0-beta.32",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "^5.7.2"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.16"
+  }
 }
