@@ -1,0 +1,8 @@
+{
+  "/api/documents/[id]/route": "/api/documents/[id]",
+  "/api/documents/route": "/api/documents",
+  "/_not-found/page": "/_not-found",
+  "/api/auth/[...nextauth]/route": "/api/auth/[...nextauth]",
+  "/Dashboard/page": "/Dashboard",
+  "/page": "/"
+}
