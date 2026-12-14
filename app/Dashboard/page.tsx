@@ -10,9 +10,11 @@ import {
   LayoutDashboard,
   Search,
   ArrowLeftRight,
+  ArrowLeft,
 } from "lucide-react";
 import { SignaturePad } from "@/components/SignaturePad";
 import { signOut } from "next-auth/react";
+import { Users } from "lucide-react";
 
 type Item = {
   description: string;
@@ -27,6 +29,7 @@ type Doc = {
   number: string;
   date: string;
   validUntil: string;
+  customerId?: string;
   customerName: string;
   customerAddress: string;
   customerGSTIN: string;
@@ -44,12 +47,25 @@ type Doc = {
   terms: string[];
   notes: string;
 };
+type Customer = {
+  _id: string;
+  customerName: string;
+  customerGSTIN: string;
+  customerAddress: string;
+  customerState: string;
+  contactPerson: string;
+  contactNo: string;
+  email: string;
+  siteAddress: string;
+  isArchived: boolean;
+};
 const today = () => new Date().toISOString().slice(0, 10);
 const blank = (type: "quotation" | "invoice"): Doc => ({
   type,
   number: generateDocumentNumber(type),
   date: today(),
   validUntil: "",
+  customerId: "",
   customerName: "",
   customerAddress: "",
   customerGSTIN: "",
@@ -91,7 +107,7 @@ const getFinancialYear = () => {
 
 const generateDocumentNumber = (type: "quotation" | "invoice") => {
   const prefix = type === "quotation" ? "QTN" : "INV";
-  return `ITW/${prefix}/${getFinancialYear()}/001`;
+  return `ITW/${prefix}/${getFinancialYear()}/`;
 };
 const money = (n: number) =>
   new Intl.NumberFormat("en-IN", {
@@ -161,10 +177,26 @@ export default function Home() {
   const [type, setType] = useState<"quotation" | "invoice">("quotation"),
     [doc, setDoc] = useState<Doc>(blank("quotation")),
     [docs, setDocs] = useState<any[]>([]),
-    [tab, setTab] = useState<"create" | "history">("create"),
+    [tab, setTab] = useState<"create" | "history" | "customers">("create"),
     [search, setSearch] = useState(""),
     [busy, setBusy] = useState(false),
     [msg, setMsg] = useState("");
+
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [customerForm, setCustomerForm] = useState({
+    customerName: "",
+    customerGSTIN: "",
+    customerAddress: "",
+    customerState: "Gujarat",
+    contactPerson: "",
+    contactNo: "",
+    email: "",
+    siteAddress: "",
+  });
+  const [editingCustomerId, setEditingCustomerId] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
+
   const totals = useMemo(() => {
     const subtotal = doc.items.reduce(
         (s, i) => s + (Number(i.qty) || 0) * (Number(i.rate) || 0),
@@ -195,6 +227,7 @@ export default function Home() {
   };
   useEffect(() => {
     load();
+    loadCustomers(false);
   }, []);
   const newDoc = async (t: "quotation" | "invoice") => {
     setType(t);
@@ -255,6 +288,127 @@ export default function Home() {
     setType("invoice");
     setMsg("Converted draft. Assign a new invoice number before saving.");
   };
+
+  const loadCustomers = async (archived = false) => {
+    try {
+      const r = await fetch(`/api/customers?archived=${archived}`);
+      const data = await r.json();
+
+      if (!r.ok) throw new Error(data.error || "Could not load customers");
+
+      setCustomers(data);
+    } catch (error: any) {
+      setMsg(error.message);
+    }
+  };
+
+  const resetCustomerForm = () => {
+    setCustomerForm({
+      customerName: "",
+      customerGSTIN: "",
+      customerAddress: "",
+      customerState: "Gujarat",
+      contactPerson: "",
+      contactNo: "",
+      email: "",
+      siteAddress: "",
+    });
+    setEditingCustomerId("");
+  };
+
+  const saveCustomer = async () => {
+    try {
+      if (!customerForm.customerName.trim()) {
+        setMsg("Customer name is required.");
+        return;
+      }
+
+      const url = editingCustomerId
+        ? `/api/customers/${editingCustomerId}`
+        : "/api/customers";
+
+      const r = await fetch(url, {
+        method: editingCustomerId ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(customerForm),
+      });
+
+      const data = await r.json();
+
+      if (!r.ok) throw new Error(data.error || "Customer save failed");
+
+      setMsg("Customer saved successfully.");
+      resetCustomerForm();
+      await loadCustomers(showArchived);
+    } catch (error: any) {
+      setMsg(error.message);
+    }
+  };
+
+  const editCustomer = (customer: Customer) => {
+    setCustomerForm({
+      customerName: customer.customerName || "",
+      customerGSTIN: customer.customerGSTIN || "",
+      customerAddress: customer.customerAddress || "",
+      customerState: customer.customerState || "Gujarat",
+      contactPerson: customer.contactPerson || "",
+      contactNo: customer.contactNo || "",
+      email: customer.email || "",
+      siteAddress: customer.siteAddress || "",
+    });
+
+    setEditingCustomerId(customer._id);
+    setMsg("");
+  };
+
+  const archiveCustomer = async (id: string) => {
+    if (!window.confirm("Archive this customer?")) return;
+
+    try {
+      const r = await fetch(`/api/customers/${id}`, {
+        method: "DELETE",
+      });
+
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || "Could not archive customer");
+
+      setMsg("Customer archived successfully.");
+      await loadCustomers(showArchived);
+    } catch (error: any) {
+      setMsg(error.message);
+    }
+  };
+
+  const selectCustomer = (customerId: string) => {
+    const customer = customers.find((c) => c._id === customerId);
+
+    if (!customerId || !customer) {
+      setDoc((d) => ({
+        ...d,
+        customerId: "",
+        customerName: "",
+        customerGSTIN: "",
+        customerAddress: "",
+        customerState: "Gujarat",
+        contactPerson: "",
+        contactNo: "",
+        siteAddress: "",
+      }));
+      return;
+    }
+
+    setDoc((d) => ({
+      ...d,
+      customerId: customer._id,
+      customerName: customer.customerName,
+      customerGSTIN: customer.customerGSTIN || "",
+      customerAddress: customer.customerAddress || "",
+      customerState: customer.customerState || "Gujarat",
+      contactPerson: customer.contactPerson || "",
+      contactNo: customer.contactNo || "",
+      siteAddress: customer.siteAddress || "",
+    }));
+  };
   return (
     <main className="shell">
       <aside className="sidebar">
@@ -281,6 +435,18 @@ export default function Home() {
         >
           <FileText size={18} /> Document history
         </button>
+        <button
+          className={tab === "customers" ? "nav active" : "nav"}
+          onClick={() => {
+            setTab("customers");
+            setMsg("");
+            resetCustomerForm();
+            setShowArchived(false);
+            loadCustomers(false);
+          }}
+        >
+          <Users size={18} /> Customers
+        </button>
         <div className="sidefoot">
           <span className="dot" /> MongoDB document workspace
           <br />
@@ -302,15 +468,229 @@ export default function Home() {
             <button className="primary" onClick={() => newDoc("invoice")}>
               <Plus size={16} /> New invoice
             </button>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => {
+                resetCustomerForm();
+                setTab("customers");
+              }}
+            >
+              <Plus size={16} /> Add New Customer
+            </button>
+            <button
+              className="outline"
+              onClick={() => signOut({ callbackUrl: "/" })}
+            >
+              <ArrowLeft size={16} />
+              Logout
+            </button>
           </div>
-          <button
-            className="outline"
-            onClick={() => signOut({ callbackUrl: "/" })}
-          >
-            Logout
-          </button>
         </header>
-        {tab === "history" ? (
+        {tab === "customers" ? (
+          <div className="panel formpanel">
+            <div className="panelhead">
+              <div>
+                <h2>Customer Management</h2>
+                <p>Save and manage your ITW customers.</p>
+              </div>
+              <button
+                className="outline"
+                onClick={() => {
+                  resetCustomerForm();
+                  setMsg("");
+                }}
+              >
+                <Plus size={16} /> New customer
+              </button>
+            </div>
+
+            <div className="formgrid">
+              <label>
+                Customer / Company name *
+                <input
+                  value={doc.customerName}
+                  onChange={(e) => update("customerName", e.target.value)}
+                  placeholder="Customer legal name"
+                />
+              </label>
+
+              <label>
+                GSTIN
+                <input
+                  value={customerForm.customerGSTIN}
+                  onChange={(e) =>
+                    setCustomerForm({
+                      ...customerForm,
+                      customerGSTIN: e.target.value.toUpperCase(),
+                    })
+                  }
+                  placeholder="15-character GSTIN"
+                />
+              </label>
+
+              <label className="wide">
+                Billing Address
+                <textarea
+                  value={customerForm.customerAddress}
+                  onChange={(e) =>
+                    setCustomerForm({
+                      ...customerForm,
+                      customerAddress: e.target.value,
+                    })
+                  }
+                />
+              </label>
+
+              <label>
+                State
+                <input
+                  value={customerForm.customerState}
+                  onChange={(e) =>
+                    setCustomerForm({
+                      ...customerForm,
+                      customerState: e.target.value,
+                    })
+                  }
+                />
+              </label>
+
+              <label>
+                Contact Person
+                <input
+                  value={customerForm.contactPerson}
+                  onChange={(e) =>
+                    setCustomerForm({
+                      ...customerForm,
+                      contactPerson: e.target.value,
+                    })
+                  }
+                />
+              </label>
+
+              <label>
+                Contact Number
+                <input
+                  value={customerForm.contactNo}
+                  onChange={(e) =>
+                    setCustomerForm({
+                      ...customerForm,
+                      contactNo: e.target.value,
+                    })
+                  }
+                />
+              </label>
+
+              <label>
+                Email
+                <input
+                  type="email"
+                  value={customerForm.email}
+                  onChange={(e) =>
+                    setCustomerForm({
+                      ...customerForm,
+                      email: e.target.value,
+                    })
+                  }
+                />
+              </label>
+
+              <label className="wide">
+                Site / Delivery Address
+                <textarea
+                  value={customerForm.siteAddress}
+                  onChange={(e) =>
+                    setCustomerForm({
+                      ...customerForm,
+                      siteAddress: e.target.value,
+                    })
+                  }
+                />
+              </label>
+            </div>
+
+            <div className="savebar">
+              <button className="outline" onClick={resetCustomerForm}>
+                Clear
+              </button>
+              <button className="primary" onClick={saveCustomer}>
+                <Save size={16} />
+                {editingCustomerId ? "Update Customer" : "Save Customer"}
+              </button>
+            </div>
+
+            {msg && <p className="message">{msg}</p>}
+
+            <div className="sectionline">
+              <h3>Saved Customers</h3>
+              <button
+                className="outline small"
+                onClick={() => {
+                  const next = !showArchived;
+                  setShowArchived(next);
+                  loadCustomers(next);
+                }}
+              >
+                {showArchived ? "Show Active" : "Show Archived"}
+              </button>
+            </div>
+
+            <input
+              placeholder="Search customer name, GSTIN or phone..."
+              value={customerSearch}
+              onChange={(e) => setCustomerSearch(e.target.value)}
+            />
+
+            <div className="tablewrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Customer</th>
+                    <th>GSTIN</th>
+                    <th>Contact</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {customers
+                    .filter((c) =>
+                      `${c.customerName} ${c.customerGSTIN} ${c.contactNo}`
+                        .toLowerCase()
+                        .includes(customerSearch.toLowerCase()),
+                    )
+                    .map((c) => (
+                      <tr key={c._id}>
+                        <td>{c.customerName}</td>
+                        <td>{c.customerGSTIN || "—"}</td>
+                        <td>{c.contactNo || "—"}</td>
+                        <td>
+                          <button
+                            className="textbtn"
+                            onClick={() => editCustomer(c)}
+                          >
+                            Edit
+                          </button>
+
+                          {!c.isArchived && (
+                            <button
+                              className="textbtn"
+                              onClick={() => archiveCustomer(c._id)}
+                            >
+                              Archive
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+
+              {!customers.length && (
+                <div className="empty">No customers found.</div>
+              )}
+            </div>
+          </div>
+        ) : tab === "history" ? (
           <div className="panel history">
             <div className="panelhead">
               <div>
@@ -419,6 +799,25 @@ export default function Home() {
                   <span className="step">01 / DETAILS</span>
                 </div>
                 <div className="formgrid">
+                  <label className="wide">
+                    Select Saved Customer
+                    <select
+                      value={doc.customerId || ""}
+                      onChange={(e) => selectCustomer(e.target.value)}
+                    >
+                      <option value="">Select a customer...</option>
+
+                      {customers
+                        .filter((c) => !c.isArchived)
+                        .map((c) => (
+                          <option key={c._id} value={c._id}>
+                            {c.customerName}
+                            {c.customerGSTIN ? ` — ${c.customerGSTIN}` : ""}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+
                   <label>
                     Customer / Company name *
                     <input
@@ -427,6 +826,7 @@ export default function Home() {
                       placeholder="Customer legal name"
                     />
                   </label>
+
                   <label>
                     {type === "quotation" ? "Quotation" : "Invoice"} number *
                     <input
@@ -840,7 +1240,7 @@ export default function Home() {
                         <tr key={i}>
                           <td>{i + 1}</td>
                           <td>{it.description || "—"}</td>
-                          {type === "invoice" && (<td>{it.hsn || "—"}</td>)}
+                          {type === "invoice" && <td>{it.hsn || "—"}</td>}
                           <td>
                             {it.qty} {it.unit}
                           </td>

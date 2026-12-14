@@ -1,0 +1,10 @@
+{
+  "/api/customers/route": "/api/customers",
+  "/api/customers/[id]/route": "/api/customers/[id]",
+  "/_not-found/page": "/_not-found",
+  "/api/documents/route": "/api/documents",
+  "/api/documents/[id]/route": "/api/documents/[id]",
+  "/api/auth/[...nextauth]/route": "/api/auth/[...nextauth]",
+  "/Dashboard/page": "/Dashboard",
+  "/page": "/"
+}

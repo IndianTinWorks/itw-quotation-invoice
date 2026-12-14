@@ -1,5 +1,10 @@
 {
+  "/api/customers/route": "app/api/customers/route.js",
+  "/api/customers/[id]/route": "app/api/customers/[id]/route.js",
+  "/_not-found/page": "app/_not-found/page.js",
   "/api/documents/route": "app/api/documents/route.js",
+  "/api/documents/[id]/route": "app/api/documents/[id]/route.js",
+  "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
   "/Dashboard/page": "app/Dashboard/page.js",
   "/page": "app/page.js"
 }
