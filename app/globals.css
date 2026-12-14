@@ -1166,3 +1166,24 @@ td {
   color: #dc2626;
   font-size: 13px;
 }
+.description-textarea {
+  width: 100%;
+  min-height: 65px;
+  resize: vertical;
+  padding: 8px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font: inherit;
+  line-height: 1.4;
+  box-sizing: border-box;
+}
+
+.description-textarea:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+
+.item-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

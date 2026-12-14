@@ -543,7 +543,7 @@ export default function Home() {
                 </div>
                 <div className="itemshead">
                   <span>DESCRIPTION</span>
-                  <span>HSN/SAC</span>
+                  {type === "invoice" && <span>HSN/SAC</span>}
                   <span>QTY</span>
                   <span>UNIT</span>
                   <span>RATE (₹)</span>
@@ -551,9 +551,7 @@ export default function Home() {
                 </div>
                 {doc.items.map((it, i) => (
                   <div className="itemrow" key={i}>
-                    <input
-                      aria-label="Description"
-                      placeholder="e.g. SS kitchen hood fabrication"
+                    <textarea
                       value={it.description}
                       onChange={(e) =>
                         update(
@@ -563,20 +561,25 @@ export default function Home() {
                           ),
                         )
                       }
+                      placeholder="Enter item description..."
+                      rows={3}
+                      className="description-textarea"
                     />
-                    <input
-                      aria-label="HSN"
-                      placeholder="HSN"
-                      value={it.hsn}
-                      onChange={(e) =>
-                        update(
-                          "items",
-                          doc.items.map((x, j) =>
-                            j === i ? { ...x, hsn: e.target.value } : x,
-                          ),
-                        )
-                      }
-                    />
+                    {type === "invoice" && (
+                      <input
+                        aria-label="HSN"
+                        placeholder="HSN"
+                        value={it.hsn}
+                        onChange={(e) =>
+                          update(
+                            "items",
+                            doc.items.map((x, j) =>
+                              j === i ? { ...x, hsn: e.target.value } : x,
+                            ),
+                          )
+                        }
+                      />
+                    )}
                     <input
                       aria-label="Quantity"
                       type="number"
@@ -826,7 +829,7 @@ export default function Home() {
                       <tr>
                         <th>#</th>
                         <th>Description of product / work</th>
-                        <th>HSN/SAC</th>
+                        {type === "invoice" && <th>HSN/SAC</th>}
                         <th>Qty</th>
                         <th>Rate (₹)</th>
                         <th>Amount (₹)</th>
@@ -837,7 +840,7 @@ export default function Home() {
                         <tr key={i}>
                           <td>{i + 1}</td>
                           <td>{it.description || "—"}</td>
-                          <td>{it.hsn || "—"}</td>
+                          {type === "invoice" && (<td>{it.hsn || "—"}</td>)}
                           <td>
                             {it.qty} {it.unit}
                           </td>
